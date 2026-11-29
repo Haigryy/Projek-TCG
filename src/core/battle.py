@@ -142,6 +142,8 @@ class Pertarungan:
 
         self.waktu_mulai = datetime.now()
         self.hadiah_sudah_diberikan = False
+        self.rasio_hadiah: float = 1.0
+        self.hadiah_menang: int | None = None
         self.riwayat_hp = []  # Catatan sisa total HP tiap giliran untuk grafik garis
 
         self.catat_hp_sekarang()
