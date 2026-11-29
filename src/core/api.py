@@ -34,6 +34,8 @@ JUMTHEARD = 32 #jumlah theard pararel maks
 
 simpananKonek = threading.local() #Penyimpanan koneksi internet per pekerja supaya koneksi bisa dipakai berulang kali
 
+class ErrorApiKartu(Exception):
+    """Pesan error jika pengambilan data kartu dari internet mengalami gangguan."""
 
 """
 Mengambil (atau membuat baru) koneksi HTTP untuk mengunduh data dari internet
