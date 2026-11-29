@@ -1,5 +1,6 @@
 import streamlit as st
 
+from core import visualisasi
 from core.algoritma import kocok_acak_fisher_yates
 from core.battle import JUMLAH_KARTU_TIM, NAMA_PIHAK, Pertarungan
 from core.bots import (
@@ -9,7 +10,6 @@ from core.bots import (
     pilih_tim_bot,
 )
 from core.cards import EMOJI_TIPE
-from src.core import visualisasi
 
 from . import deck as halaman_deck
 from . import export_page as halaman_ekspor
