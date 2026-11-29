@@ -139,3 +139,11 @@ class ProgresPemain:
         except (OSError, ValueError, TypeError, AttributeError):
             # Jika file belum ada atau rusak, mulai progres baru dengan modal awal
             return cls()
+        
+def baca_file_deck_unggahan(nama_file, isi_file_bytes):
+    """
+    Membaca file deck yang diunggah pemain (.json atau .csv) menjadi daftar ID kartu.
+    Format JSON yang diterima: ["base1-4", ...] atau {"deck": [...]} atau [{"id": "..."}]
+    Format CSV yang diterima : wajib memiliki kolom bernama 'id'.
+    """
+    pass
