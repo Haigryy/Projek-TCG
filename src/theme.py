@@ -1,15 +1,8 @@
-"""
-Tema & Warna Tampilan Aplikasi.
-
-Mengatur tampilan visual Streamlit (warna latar, tombol, navigasi, kotak
-statistik, dan ikon aplikasi) dengan palet warna terinspirasi logo Pokemon.
-"""
-
 import base64
 from pathlib import Path
 
-from PIL import Image
 import streamlit as st
+from PIL import Image
 
 # --- Lokasi Aset ---
 FOLDER_ASET = Path(__file__).parent / "assets"
