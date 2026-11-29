@@ -7,3 +7,4 @@ src/data/users.json
 src/data/saves/
 src/data/cache/
 uv.lock
+src/data/.gitkeep
