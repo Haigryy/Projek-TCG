@@ -1,6 +1,5 @@
 import streamlit as st
 
-from core import viz
 from core.algoritma import kocok_acak_fisher_yates
 from core.battle import JUMLAH_KARTU_TIM, NAMA_PIHAK, Pertarungan
 from core.bots import (
@@ -10,6 +9,7 @@ from core.bots import (
     pilih_tim_bot,
 )
 from core.cards import EMOJI_TIPE
+from src.core import visualisasi
 
 from . import deck as halaman_deck
 from . import export_page as halaman_ekspor
@@ -137,10 +137,8 @@ def tampilkan_petarung(pertarungan, pihak):
 
     # Hitung persentase bar HP (harus di antara 0.0 sampai 1.0)
     rasio_hp = aktif.hp / aktif.hp_maks
-    if rasio_hp < 0.0:
-        rasio_hp = 0.0
-    if rasio_hp > 1.0:
-        rasio_hp = 1.0
+    rasio_hp = max(rasio_hp, 0.0)
+    rasio_hp = min(rasio_hp, 1.0)
 
     sisa_hp = max(0, aktif.hp)
     st.progress(rasio_hp, text=f"HP {sisa_hp}/{aktif.hp_maks}")
@@ -300,7 +298,7 @@ def tampilkan_hasil_akhir(data_app, pertarungan):
     tampilkan_tabel(tabel_hasil)
 
     # Grafik garis total HP kedua tim per giliran
-    grafik = viz.grafik_garis_hp(
+    grafik = visualisasi.grafik_garis_hp(
         pertarungan.riwayat_hp,
         "Total HP kedua tim pada setiap giliran",
     )
