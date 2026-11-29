@@ -162,8 +162,7 @@ def pilih_tim_bot(semua_kartu, tingkat, kartu_pemain, jumlah_kartu=3, pengacak=N
     peringkat_tertinggi = 0
     for kartu in kartu_pemain:
         peringkat = ambil_peringkat_rarity(kartu["rarity"])
-        if peringkat > peringkat_tertinggi:
-            peringkat_tertinggi = peringkat
+        peringkat_tertinggi = max(peringkat, peringkat_tertinggi)
 
     kandidat = []
     for kartu in semua_kartu:

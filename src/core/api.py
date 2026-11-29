@@ -10,12 +10,25 @@ import json
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed #ini theard pool biar bisa banyak req sekaligus, memberi hasil begitu tiap req selesai
-from urllib.parse import quote #encode id agar aman di url ges
+from concurrent.futures import (  #ini theard pool biar bisa banyak req sekaligus, memberi hasil begitu tiap req selesai
+    ThreadPoolExecutor,
+    as_completed,
+)
+from urllib.parse import quote  #encode id agar aman di url ges
+
 import requests
-from requests.adapters import HTTPAdapter #library http
-from .cards import apakah_rarity_diizinkan, rapikan_data_kartu #ini nanti ambil dari card trus ambil fungsinya
-from .config import SETKARTUREK, FOLDER_CACHE, ErrorKonfigurasi, ambil_alamat_api_kartu #ini nanti ambil dari config trus ambil fungsinya
+from requests.adapters import HTTPAdapter  #library http
+
+from .cards import (  #ini nanti ambil dari card trus ambil fungsinya
+    apakah_rarity_diizinkan,
+    rapikan_data_kartu,
+)
+from .config import (  #ini nanti ambil dari config trus ambil fungsinya
+    FOLDER_CACHE,
+    SETKARTUREK,
+    ErrorKonfigurasi,
+    ambil_alamat_api_kartu,
+)
 
 JUMTHEARD = 32 #jumlah theard pararel maks
 

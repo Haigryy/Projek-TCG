@@ -8,5 +8,15 @@
     "created": 1795586209,
     "fails": 0,
     "locked_until": 0
+  },
+  "123": {
+    "password": {
+      "salt": "e40bd38b9df8b38cc0d45e408e222fe3",
+      "hash": "5c1d818e1c2136cbee5997febba0a80c8bf1070a5bbe165031333358cd326afb",
+      "iter": 200000
+    },
+    "created": 1795960788,
+    "fails": 0,
+    "locked_until": 0
   }
 }
