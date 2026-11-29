@@ -3,13 +3,12 @@ ini buat nyusun deck
 """
 import streamlit as st
 
-from core import ai, visualisasi as viz
-from core.export import buat_file_csv_deck, buat_file_json_deck
+from core import ai
+from core import visualisasi as viz
 from core.state import (
     BATAS_JUMLAH_DECK,
     BATAS_KARTU_DECK,
     BATAS_PANJANG_NAMA_DECK,
-    baca_file_deck_unggahan,
 )
 
 from .common import (
@@ -88,12 +87,10 @@ def tampilkan_pengelola_deck(data_app):
 
 def tampilkan_rekomendasi_ai(data_app):
     """Menampilkan bagian rekomendasi susunan deck otomatis dari pelatih AI."""
-    pass
 
 
 def tampilkan_impor_ekspor(data_app):
     """Menampilkan fitur unggah (impor) dan unduh (ekspor) deck dalam format JSON / CSV."""
-    pass
 
 
 def tampilkan_halaman(data_app):

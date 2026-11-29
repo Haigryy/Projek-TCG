@@ -2,6 +2,7 @@ import streamlit as st
 
 from core.api import muat_semua_kartu
 from core.cards import EMOJI_TIPE, WARNA_TIPE
+from core.state import BATAS_KARTU_DECK
 
 
 class DataAplikasi:
@@ -55,6 +56,52 @@ def muat_katalog_kartu():
             batang_progres.empty()
 
     return gudang["kartu"], gudang["catatan"]
+
+
+def simpan_pesan_kilat(jenis, teks):
+    st.session_state["pesan_kilat"] = (jenis, teks)
+
+
+def tampilkan_pesan_kilat():
+    """Menampilkan pesan singkat yang disimpan sebelumnya (hanya sekali), lalu menghapusnya."""
+    pesan = st.session_state.pop("pesan_kilat", None)
+    if pesan is None:
+        return
+    jenis, teks = pesan
+    if jenis == "success":
+        st.success(teks)
+    elif jenis == "error":
+        st.error(teks)
+    else:
+        st.warning(teks)
+
+
+def ganti_deck_aktif_dari_pilihan(data_app, kunci):
+    """Dipanggil otomatis saat pemain memilih deck lain di kotak pilihan deck."""
+    nama_dipilih = st.session_state.get(kunci)
+    if data_app.progres.pilih_deck_aktif(nama_dipilih):
+        data_app.simpan_progres()
+
+
+def tampilkan_pemilih_deck(data_app, kunci, label="Deck"):
+    progres = data_app.progres
+
+    def format_nama_deck(nama):
+        jumlah = len(progres.decks[nama])
+        return f"{nama} ({jumlah}/{BATAS_KARTU_DECK} kartu)"
+
+    # Selaraskan kotak pilihan dengan deck aktif (bisa berubah dari halaman lain)
+    st.session_state[kunci] = progres.deck_aktif
+
+    st.selectbox(
+        label,
+        progres.daftar_nama_deck(),
+        key=kunci,
+        format_func=format_nama_deck,
+        on_change=ganti_deck_aktif_dari_pilihan,
+        args=(data_app, kunci),
+    )
+    return progres.deck_aktif
 
 
 def hitung_perbandingan_tipe(data_app):
