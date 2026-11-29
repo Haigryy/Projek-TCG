@@ -1,6 +1,6 @@
 import streamlit as st
 
-from core import visualisasi
+from core import viz
 from core.algoritma import kocok_acak_fisher_yates
 from core.battle import JUMLAH_KARTU_TIM, NAMA_PIHAK, Pertarungan
 from core.bots import (

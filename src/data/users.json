@@ -18,5 +18,15 @@
     "created": 1795960788,
     "fails": 0,
     "locked_until": 0
+  },
+  "1234567": {
+    "password": {
+      "salt": "d1a5bd115b33bab1bd6228cb8f9f128d",
+      "hash": "01e4521a81898e959f83cc3292080aecd34b95f35381400203d4b7d1b319cb33",
+      "iter": 200000
+    },
+    "created": 1795963417,
+    "fails": 0,
+    "locked_until": 0
   }
 }
