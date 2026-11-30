@@ -117,6 +117,32 @@ def urutkan_merge_sort(daftar_data, fungsi_ambil_nilai=None, dari_terbesar=False
 
     return hasil_gabung
 
+def cari_batas_awal_binary_search(daftar_terurut, kata_target, fungsi_ambil_teks):
+    """
+    Mencari posisi pertama di daftar yang sudah urut abjad.
+
+    Analogi sehari-hari:
+    Seperti mencari kata di kamus tebal. Kita langsung buka halaman tengah:
+    - Jika kata di tengah masih lebih kecil dari yang dicari, buang separuh kiri.
+    - Jika tidak, buang separuh kanan.
+    Ulangi terus sampai ketemu posisi yang tepat.
+    """
+    batas_kiri = 0
+    batas_kanan = len(daftar_terurut)
+
+    while batas_kiri < batas_kanan:
+        tengah = (batas_kiri + batas_kanan) // 2
+        teks_di_tengah = fungsi_ambil_teks(daftar_terurut[tengah])
+
+        if teks_di_tengah < kata_target:
+            # Kata yang dicari pasti ada di sebelah kanan
+            batas_kiri = tengah + 1
+        else:
+            # Kata yang dicari ada di tengah atau di sebelah kirinya
+            batas_kanan = tengah
+
+    return batas_kiri
+
 def cari_awalan_binary_search(daftar_terurut, awalan, fungsi_ambil_teks):
     """Mengambil semua item yang awalannya cocok dengan kata kunci (syarat: daftar sudah urut abjad)."""
     awalan_kecil = awalan.lower()
