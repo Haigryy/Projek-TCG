@@ -219,33 +219,4 @@ def tampilkan_halaman(data_app):
                     else:
                         simpan_pesan_kilat("success", f"{progres.deck_aktif} terisi penuh.")
                     st.rerun()
-    # Bagian Grafik analisis deck (Batang & Radar)
-    if progres.koleksi:
-        st.divider()
-        st.subheader("📊 Grafik deck")
-        kolom_batang, kolom_radar = st.columns(2)
 
-        with kolom_batang:
-            perbandingan = hitung_perbandingan_tipe(data_app)
-            grafik_batang = visualisasi.grafik_batang_tipe(
-                perbandingan,
-                "Jumlah kartu per tipe: koleksi dan deck",
-            )
-            tampilkan_grafik(grafik_batang)
-
-        with kolom_radar:
-            if kartu_di_deck:
-                grafik_radar = visualisasi.grafik_radar_kartu(
-                    kartu_di_deck,
-                    "Radar statistik kartu di deck",
-                )
-                tampilkan_grafik(grafik_radar)
-            else:
-                st.info("Radar muncul setelah ada kartu di deck.")
-
-        if kartu_di_deck:
-            st.caption(
-                "Skala 0-100: HP dan damage maks dibagi 200, variasi serangan = jumlah serangan (maks 3), "
-                "efisiensi = damage per energi (60 = penuh), mobilitas = makin kecil retreat makin tinggi. "
-                "Arahkan kursor ke grafik untuk melihat nilai aslinya."
-            )

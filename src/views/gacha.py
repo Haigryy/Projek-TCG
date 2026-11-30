@@ -117,21 +117,3 @@ def tampilkan_halaman(data_app):
             unsafe_allow_html=True,
         )
 
-    st.divider()
-
-    # Bagian bawah: Grafik riwayat gacha (kiri) & Tabel peluang rarity (kanan)
-    kolom_kiri, kolom_kanan = st.columns(2)
-
-    with kolom_kiri:
-        if data_app.progres.riwayat_gacha:
-            hitungan_rarity = dict(Counter(data_app.progres.riwayat_gacha))
-            grafik = visualisasi.grafik_donat_rarity(hitungan_rarity, "Rarity hasil gacha kamu")
-            tampilkan_grafik(grafik)
-        else:
-            st.info("Belum ada tarikan. Donut chart muncul setelah kamu gacha.")
-
-    with kolom_kanan:
-        st.subheader("Peluang per rarity")
-        semua_kartu = list(data_app.katalog_kartu.values())
-        tampilkan_tabel(gacha.tabel_peluang_gacha(semua_kartu))
-        st.caption("Peluang dihitung dari bobot rarity, bukan dari jumlah kartunya.")

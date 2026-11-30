@@ -117,14 +117,6 @@ def tampilkan_detail_kartu(data_app, kartu):
                 st.session_state.pop("id_kartu_detail", None)
                 st.rerun()
 
-        tampilkan_tombol_ai(
-            teks_tombol="🤖 Ringkas kartu ini dengan AI",
-            kunci_cache=("card", kartu["id"]),
-            fungsi_tanya=ai.ringkas_satu_kartu,
-            data_dikirim=kartu,
-            kunci_tombol=f"ai_card_{kartu['id']}",
-        )
-
 
 def tampilkan_halaman(data_app):
     """Menampilkan seluruh isi halaman Koleksi."""
@@ -145,12 +137,6 @@ def tampilkan_halaman(data_app):
         if data_app.progres.hitung_jumlah_dimiliki(id_detail) > 0:
             tampilkan_detail_kartu(data_app, data_app.katalog_kartu[id_detail])
 
-    # Grafik batang perbandingan jumlah tipe (Koleksi vs Deck)
-    with st.expander("📊 Grafik jumlah kartu per tipe", expanded=True):
-        perbandingan = hitung_perbandingan_tipe(data_app)
-        grafik = visualisasi.grafik_batang_tipe(perbandingan, "Jumlah kartu per tipe: koleksi dan deck")
-        tampilkan_grafik(grafik)
-
     # Kumpulkan daftar pilihan Tipe dan Rarity yang ada di koleksi pemain
     kumpulan_tipe = set()
     kumpulan_rarity = set()
@@ -170,8 +156,7 @@ def tampilkan_halaman(data_app):
     # Baris 2 kontrol: Urutkan, Arah urutan, Mode tampilan (Kartu atau Tabel)
     kolom_1, kolom_2, kolom_3 = st.columns(3)
     urut_berdasarkan = kolom_1.selectbox("Urutkan berdasarkan", list(PILIHAN_URUTAN.keys()))
-    dari_terbesar = kolom_2.checkbox("Dari terbesar", value=(urut_berdasarkan != "Nama"))
-    mode_tampilan = kolom_3.radio("Tampilan", ["Kartu", "Tabel"], horizontal=True)
+
 
     # Langkah 1: Cari berdasarkan nama (Binary Search)
     hasil = cari_kartu_berdasarkan_nama(kartu_dimiliki, kata_cari)
@@ -195,8 +180,7 @@ def tampilkan_halaman(data_app):
     # Langkah 4: Urutkan hasil akhir (Merge Sort)
     hasil = urutkan_merge_sort(
         hasil,
-        fungsi_ambil_nilai=PILIHAN_URUTAN[urut_berdasarkan],
-        dari_terbesar=dari_terbesar,
+        fungsi_ambil_nilai=PILIHAN_URUTAN[urut_berdasarkan]
     )
 
     st.caption(f"{len(hasil)} dari {len(kartu_dimiliki)} kartu unik")
@@ -205,14 +189,6 @@ def tampilkan_halaman(data_app):
         st.warning("Tidak ada kartu yang cocok dengan pencarian atau filter.")
         return
 
-    # Jika pemain memilih tampilan Tabel
-    if mode_tampilan == "Tabel":
-        jumlah_per_id = {}
-        for kartu in hasil:
-            id_kartu = kartu["id"]
-            jumlah_per_id[id_kartu] = data_app.progres.koleksi[id_kartu]
-        tampilkan_tabel(buat_tabel_kartu(jumlah_per_id, data_app.katalog_kartu))
-        return
 
     # Jika pemain memilih tampilan Kartu: bagi menjadi beberapa halaman (8 kartu per halaman)
     total_halaman = (len(hasil) - 1) // JUMLAH_KARTU_PER_HALAMAN + 1

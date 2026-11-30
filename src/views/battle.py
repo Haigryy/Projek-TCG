@@ -332,7 +332,6 @@ def tampilkan_bagian_arena(data_app):
 DAFTAR_SUBMENU = {
     "⚔️ Arena": tampilkan_bagian_arena,
     "🃏 Deck": halaman_deck.tampilkan_halaman,
-    "📤 Ekspor": halaman_ekspor.tampilkan_halaman,
 }
 
 
