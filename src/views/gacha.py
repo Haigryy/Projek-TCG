@@ -133,5 +133,5 @@ def tampilkan_halaman(data_app):
     with kolom_kanan:
         st.subheader("Peluang per rarity")
         semua_kartu = list(data_app.katalog_kartu.values())
-        tampilkan_tabel(gacha.buat_tabel_peluang_gacha(semua_kartu))
+        tampilkan_tabel(gacha.tabel_peluang_gacha(semua_kartu))
         st.caption("Peluang dihitung dari bobot rarity, bukan dari jumlah kartunya.")
