@@ -3,7 +3,7 @@ from collections import Counter
 
 import streamlit as st
 
-from core import gacha, viz
+from core import gacha, visualisasi
 
 from .animation import (
     buat_html_hasil_gacha,
@@ -125,7 +125,7 @@ def tampilkan_halaman(data_app):
     with kolom_kiri:
         if data_app.progres.riwayat_gacha:
             hitungan_rarity = dict(Counter(data_app.progres.riwayat_gacha))
-            grafik = viz.grafik_donat_rarity(hitungan_rarity, "Rarity hasil gacha kamu")
+            grafik = visualisasi.grafik_donat_rarity(hitungan_rarity, "Rarity hasil gacha kamu")
             tampilkan_grafik(grafik)
         else:
             st.info("Belum ada tarikan. Donut chart muncul setelah kamu gacha.")

@@ -1,7 +1,7 @@
 import streamlit as st
 
-from core import ai, viz
-from core.algorithms import cari_kartu_berdasarkan_nama, urutkan_merge_sort
+from core import ai, visualisasi
+from core.algoritma import cari_kartu_berdasarkan_nama, urutkan_merge_sort
 from core.cards import cari_damage_tertinggi
 from core.export import buat_tabel_kartu
 from core.gacha import ambil_peringkat_rarity
@@ -148,7 +148,7 @@ def tampilkan_halaman(data_app):
     # Grafik batang perbandingan jumlah tipe (Koleksi vs Deck)
     with st.expander("📊 Grafik jumlah kartu per tipe", expanded=True):
         perbandingan = hitung_perbandingan_tipe(data_app)
-        grafik = viz.grafik_batang_tipe(perbandingan, "Jumlah kartu per tipe: koleksi dan deck")
+        grafik = visualisasi.grafik_batang_tipe(perbandingan, "Jumlah kartu per tipe: koleksi dan deck")
         tampilkan_grafik(grafik)
 
     # Kumpulkan daftar pilihan Tipe dan Rarity yang ada di koleksi pemain

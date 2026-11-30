@@ -117,3 +117,61 @@ def urutkan_merge_sort(daftar_data, fungsi_ambil_nilai=None, dari_terbesar=False
 
     return hasil_gabung
 
+def cari_awalan_binary_search(daftar_terurut, awalan, fungsi_ambil_teks):
+    """Mengambil semua item yang awalannya cocok dengan kata kunci (syarat: daftar sudah urut abjad)."""
+    awalan_kecil = awalan.lower()
+    posisi_mulai = cari_batas_awal_binary_search(daftar_terurut, awalan_kecil, fungsi_ambil_teks)
+
+    hasil = []
+    for indeks in range(posisi_mulai, len(daftar_terurut)):
+        item = daftar_terurut[indeks]
+        teks_item = fungsi_ambil_teks(item)
+
+        if teks_item.startswith(awalan_kecil):
+            hasil.append(item)
+        else:
+            # Karena sudah urut abjad, begitu tidak cocok lagi kita langsung berhenti
+            break
+
+    return hasil
+
+
+def ambil_nama_huruf_kecil(kartu):
+    """Mengambil nama kartu dalam huruf kecil semua supaya pencarian tidak peduli huruf besar/kecil."""
+    return kartu["name"].lower()
+
+
+def cari_kartu_berdasarkan_nama(daftar_kartu, kata_kunci):
+    """
+    Mencari kartu berdasarkan teks yang diketik pemain:
+    1. Urutkan kartu berdasarkan nama (Merge Sort).
+    2. Cari dulu kartu yang namanya DIAWALI kata kunci (Binary Search) -> ditaruh di depan.
+    3. Cari juga kartu yang namanya MENGANDUNG kata kunci di tengah/akhir -> ditaruh di belakangnya.
+    """
+    kata_bersih = kata_kunci.strip().lower()
+    if not kata_bersih:
+        return list(daftar_kartu)
+
+    # Langkah 1: Urutkan berdasarkan abjad nama
+    kartu_urut_nama = urutkan_merge_sort(daftar_kartu, fungsi_ambil_nilai=ambil_nama_huruf_kecil)
+
+    # Langkah 2: Cari yang cocok di awal nama
+    cocok_awalan = cari_awalan_binary_search(
+        kartu_urut_nama,
+        kata_bersih,
+        fungsi_ambil_teks=ambil_nama_huruf_kecil,
+    )
+
+    # Catat ID kartu yang sudah ditemukan supaya tidak muncul dobel
+    daftar_id_sudah_ada = set()
+    for kartu in cocok_awalan:
+        daftar_id_sudah_ada.add(kartu["id"])
+
+    # Langkah 3: Cari yang mengandung kata kunci di bagian tengah atau akhir nama
+    cocok_tengah = []
+    for kartu in kartu_urut_nama:
+        nama_kecil = kartu["name"].lower()
+        if kata_bersih in nama_kecil and kartu["id"] not in daftar_id_sudah_ada:
+            cocok_tengah.append(kartu)
+
+    return cocok_awalan + cocok_tengah
