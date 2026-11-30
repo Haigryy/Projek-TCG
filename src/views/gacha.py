@@ -58,7 +58,7 @@ def tampilkan_halaman(data_app):
     kotak_koin = st.empty()
     kotak_koin.metric("Koin kamu", data_app.progres.koin)
 
-    pakai_animasi = st.toggle("Animasi gacha", value=True)
+    pakai_animasi = True
 
     # Baris 3 tombol aksi: Tarik 1x, Tarik 5x, dan Klaim Koin Gratis
     jumlah_diminta = 0
