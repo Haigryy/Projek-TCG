@@ -1,0 +1,270 @@
+import streamlit as st
+
+from core import ai, viz
+from core.algorithms import cari_kartu_berdasarkan_nama, urutkan_merge_sort
+from core.cards import cari_damage_tertinggi
+from core.export import buat_tabel_kartu
+from core.gacha import ambil_peringkat_rarity
+
+from .card3d import tampilkan_kartu_3d
+from .common import (
+    buat_teks_detail_serangan,
+    hitung_perbandingan_tipe,
+    tampilkan_grafik,
+    simpan_pesan_kilat,
+    tampilkan_kotak_kartu,
+    tampilkan_pemilih_deck,
+    tampilkan_pesan_kilat,
+    tampilkan_tabel,
+    tampilkan_tombol_ai,
+)
+
+# Maksimal 8 kartu ditampilkan dalam 1 halaman agar tampilan tetap rapi
+JUMLAH_KARTU_PER_HALAMAN = 8
+
+
+# Fungsi-fungsi bantu kecil sebagai kunci pengurutan kartu (pengganti lambda agar mudah dibaca)
+def kunci_urut_nama(kartu):
+    return kartu["name"].lower()
+
+
+def kunci_urut_hp(kartu):
+    return kartu["hp"]
+
+
+def kunci_urut_rarity(kartu):
+    return (ambil_peringkat_rarity(kartu["rarity"]), kartu["hp"])
+
+
+PILIHAN_URUTAN = {
+    "Nama": kunci_urut_nama,
+    "HP": kunci_urut_hp,
+    "Rarity": kunci_urut_rarity,
+    "Damage maks": cari_damage_tertinggi,
+}
+
+
+def tambah_satu_ke_deck(data_app, kartu):
+    """Menambah 1 salinan kartu ke deck yang dipilih, lalu memuat ulang halaman agar angka ikut berubah."""
+    progres = data_app.progres
+    berhasil, pesan = progres.tambah_ke_deck(kartu["id"])
+    if berhasil:
+        data_app.simpan_progres()
+        simpan_pesan_kilat("success", f"{kartu['name']} masuk ke {progres.deck_aktif}.")
+        st.rerun()
+    else:
+        st.warning(f"{progres.deck_aktif}: {pesan}")
+
+
+def isi_penuh_deck_dengan(data_app, kartu):
+    """Mengisi slot kosong deck yang dipilih dengan salinan kartu ini sebanyak mungkin."""
+    progres = data_app.progres
+    jumlah, pesan = progres.isi_deck_dengan_kartu_kembar(kartu["id"])
+    if jumlah > 0:
+        data_app.simpan_progres()
+        if pesan:
+            simpan_pesan_kilat("warning", f"{kartu['name']} ×{jumlah} masuk ke {progres.deck_aktif}. {pesan}")
+        else:
+            simpan_pesan_kilat("success", f"{progres.deck_aktif} terisi penuh dengan {kartu['name']}.")
+        st.rerun()
+    else:
+        st.warning(f"{progres.deck_aktif}: {pesan}")
+
+
+def tampilkan_detail_kartu(data_app, kartu):
+    """Menampilkan kotak detail 1 kartu lengkap dengan tampilan 3D, tombol Deck, dan ringkasan AI."""
+    with st.container(border=True):
+        kolom_kiri, kolom_kanan = st.columns([1, 2])
+
+        with kolom_kiri:
+            if kartu["image_large"]:
+                tampilkan_kartu_3d(kartu["image_large"])
+            else:
+                tampilkan_kotak_kartu(kartu, lebar=200)
+
+        with kolom_kanan:
+            st.subheader(kartu["name"])
+            jumlah_punya = data_app.progres.hitung_jumlah_dimiliki(kartu["id"])
+            st.caption(f"{kartu['set_name']} · #{kartu['number']} · dimiliki: {jumlah_punya}")
+            st.markdown(buat_teks_detail_serangan(kartu))
+
+            nama_deck = data_app.progres.deck_aktif
+            bisa_isi_penuh = data_app.progres.hitung_slot_isi_penuh(kartu["id"]) >= 2
+
+            if bisa_isi_penuh:
+                kolom_tambah, kolom_penuh, kolom_tutup = st.columns(3)
+            else:
+                kolom_tambah, kolom_tutup = st.columns(2)
+                kolom_penuh = None
+
+            if kolom_tambah.button(
+                f"Tambah ke {nama_deck}",
+                key=f"detail_add_{kartu['id']}",
+                width="stretch",
+            ):
+                tambah_satu_ke_deck(data_app, kartu)
+
+            if kolom_penuh is not None:
+                if kolom_penuh.button(
+                    "Isi penuh deck",
+                    key=f"detail_fill_{kartu['id']}",
+                    help="Isi semua slot kosong deck dengan salinan kartu ini.",
+                    width="stretch",
+                ):
+                    isi_penuh_deck_dengan(data_app, kartu)
+
+            if kolom_tutup.button("Tutup detail", key="close_detail", width="stretch"):
+                st.session_state.pop("id_kartu_detail", None)
+                st.rerun()
+
+        tampilkan_tombol_ai(
+            teks_tombol="🤖 Ringkas kartu ini dengan AI",
+            kunci_cache=("card", kartu["id"]),
+            fungsi_tanya=ai.ringkas_satu_kartu,
+            data_dikirim=kartu,
+            kunci_tombol=f"ai_card_{kartu['id']}",
+        )
+
+
+def tampilkan_halaman(data_app):
+    """Menampilkan seluruh isi halaman Koleksi."""
+    st.header("📚 Koleksi")
+    kartu_dimiliki = data_app.ambil_kartu_dimiliki()
+
+    if not kartu_dimiliki:
+        st.info("Koleksi masih kosong. Tarik kartu dulu di halaman **Gacha**.")
+        return
+
+    # Pilih deck tujuan: tombol "+ Deck" dan "Isi penuh" di bawah memakai deck ini
+    tampilkan_pesan_kilat()
+    tampilkan_pemilih_deck(data_app, "deck_koleksi", label="Tambah kartu ke deck")
+
+    # Jika pemain sedang membuka detail sebuah kartu, tampilkan kotaknya di paling atas
+    id_detail = st.session_state.get("id_kartu_detail")
+    if id_detail in data_app.katalog_kartu:
+        if data_app.progres.hitung_jumlah_dimiliki(id_detail) > 0:
+            tampilkan_detail_kartu(data_app, data_app.katalog_kartu[id_detail])
+
+    # Grafik batang perbandingan jumlah tipe (Koleksi vs Deck)
+    with st.expander("📊 Grafik jumlah kartu per tipe", expanded=True):
+        perbandingan = hitung_perbandingan_tipe(data_app)
+        grafik = viz.grafik_batang_tipe(perbandingan, "Jumlah kartu per tipe: koleksi dan deck")
+        tampilkan_grafik(grafik)
+
+    # Kumpulkan daftar pilihan Tipe dan Rarity yang ada di koleksi pemain
+    kumpulan_tipe = set()
+    kumpulan_rarity = set()
+    for kartu in kartu_dimiliki:
+        kumpulan_tipe.add(kartu["type"])
+        kumpulan_rarity.add(kartu["rarity"])
+
+    pilihan_tipe = sorted(kumpulan_tipe)
+    pilihan_rarity = sorted(kumpulan_rarity, key=ambil_peringkat_rarity)
+
+    # Baris 1 kontrol: Pencarian nama, Filter Tipe, Filter Rarity
+    kolom_1, kolom_2, kolom_3 = st.columns(3)
+    kata_cari = kolom_1.text_input("Cari nama kartu", placeholder="mis. char")
+    filter_tipe = kolom_2.multiselect("Tipe", pilihan_tipe)
+    filter_rarity = kolom_3.multiselect("Rarity", pilihan_rarity)
+
+    # Baris 2 kontrol: Urutkan, Arah urutan, Mode tampilan (Kartu atau Tabel)
+    kolom_1, kolom_2, kolom_3 = st.columns(3)
+    urut_berdasarkan = kolom_1.selectbox("Urutkan berdasarkan", list(PILIHAN_URUTAN.keys()))
+    dari_terbesar = kolom_2.checkbox("Dari terbesar", value=(urut_berdasarkan != "Nama"))
+    mode_tampilan = kolom_3.radio("Tampilan", ["Kartu", "Tabel"], horizontal=True)
+
+    # Langkah 1: Cari berdasarkan nama (Binary Search)
+    hasil = cari_kartu_berdasarkan_nama(kartu_dimiliki, kata_cari)
+
+    # Langkah 2: Saring berdasarkan Tipe yang dipilih (jika ada)
+    if filter_tipe:
+        hasil_saring_tipe = []
+        for kartu in hasil:
+            if kartu["type"] in filter_tipe:
+                hasil_saring_tipe.append(kartu)
+        hasil = hasil_saring_tipe
+
+    # Langkah 3: Saring berdasarkan Rarity yang dipilih (jika ada)
+    if filter_rarity:
+        hasil_saring_rarity = []
+        for kartu in hasil:
+            if kartu["rarity"] in filter_rarity:
+                hasil_saring_rarity.append(kartu)
+        hasil = hasil_saring_rarity
+
+    # Langkah 4: Urutkan hasil akhir (Merge Sort)
+    hasil = urutkan_merge_sort(
+        hasil,
+        fungsi_ambil_nilai=PILIHAN_URUTAN[urut_berdasarkan],
+        dari_terbesar=dari_terbesar,
+    )
+
+    st.caption(f"{len(hasil)} dari {len(kartu_dimiliki)} kartu unik")
+
+    if not hasil:
+        st.warning("Tidak ada kartu yang cocok dengan pencarian atau filter.")
+        return
+
+    # Jika pemain memilih tampilan Tabel
+    if mode_tampilan == "Tabel":
+        jumlah_per_id = {}
+        for kartu in hasil:
+            id_kartu = kartu["id"]
+            jumlah_per_id[id_kartu] = data_app.progres.koleksi[id_kartu]
+        tampilkan_tabel(buat_tabel_kartu(jumlah_per_id, data_app.katalog_kartu))
+        return
+
+    # Jika pemain memilih tampilan Kartu: bagi menjadi beberapa halaman (8 kartu per halaman)
+    total_halaman = (len(hasil) - 1) // JUMLAH_KARTU_PER_HALAMAN + 1
+    if total_halaman > 1:
+        nomor_halaman = st.number_input(
+            "Halaman",
+            min_value=1,
+            max_value=total_halaman,
+            value=1,
+            step=1,
+        )
+    else:
+        nomor_halaman = 1
+
+    indeks_awal = (nomor_halaman - 1) * JUMLAH_KARTU_PER_HALAMAN
+    indeks_akhir = nomor_halaman * JUMLAH_KARTU_PER_HALAMAN
+    kartu_halaman_ini = hasil[indeks_awal:indeks_akhir]
+
+    # Tampilkan kartu berjejer 4 kartu per baris
+    for awal_baris in range(0, len(kartu_halaman_ini), 4):
+        kartu_sebaris = kartu_halaman_ini[awal_baris : awal_baris + 4]
+        daftar_kolom = st.columns(4)
+
+        for nomor in range(len(kartu_sebaris)):
+            kolom = daftar_kolom[nomor]
+            kartu = kartu_sebaris[nomor]
+            id_kartu = kartu["id"]
+
+            with kolom:
+                jumlah_punya = data_app.progres.koleksi[id_kartu]
+                tampilkan_kotak_kartu(kartu, jumlah=jumlah_punya)
+
+                tombol_detail, tombol_deck = st.columns(2)
+                if tombol_detail.button("Detail", key=f"det_{id_kartu}", width="stretch"):
+                    st.session_state["id_kartu_detail"] = id_kartu
+                    st.rerun()
+
+                if tombol_deck.button(
+                    "+ Deck",
+                    key=f"add_{id_kartu}",
+                    help=f"Tambah ke {data_app.progres.deck_aktif}",
+                    width="stretch",
+                ):
+                    tambah_satu_ke_deck(data_app, kartu)
+
+                # Kartu kembar: tombol tambahan untuk mengisi penuh deck
+                jumlah_bisa_diisi = data_app.progres.hitung_slot_isi_penuh(id_kartu)
+                if jumlah_bisa_diisi >= 2:
+                    if st.button(
+                        f"Isi penuh (+{jumlah_bisa_diisi})",
+                        key=f"fill_{id_kartu}",
+                        help=f"Isi slot kosong {data_app.progres.deck_aktif} dengan kartu ini.",
+                        width="stretch",
+                    ):
+                        isi_penuh_deck_dengan(data_app, kartu)
