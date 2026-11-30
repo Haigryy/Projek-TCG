@@ -84,34 +84,7 @@ def tampilkan_pengelola_deck(data_app):
 
 
 def tampilkan_rekomendasi_ai(data_app):
-    """Menampilkan bagian rekomendasi susunan deck otomatis dari pelatih AI."""
-    st.subheader("🤖 Rekomendasi deck dari AI")
-    kartu_dimiliki = data_app.ambil_kartu_dimiliki()
-
-    if len(kartu_dimiliki) < 3:
-        st.info("Kumpulkan minimal 3 kartu dulu supaya AI punya bahan untuk merekomendasikan.")
-        return
-
-    if st.button("Minta rekomendasi deck"):
-        st.session_state["rekomendasi_deck"] = ai.rekomendasikan_deck(
-            kartu_dimiliki,
-            BATAS_KARTU_DECK,
-        )
-
-    rekomendasi = st.session_state.get("rekomendasi_deck")
-    if rekomendasi:
-        daftar_nama = []
-        for id_kartu in rekomendasi["ids"]:
-            if id_kartu in data_app.katalog_kartu:
-                daftar_nama.append(data_app.katalog_kartu[id_kartu]["name"])
-
-        st.success("**Deck yang disarankan:** " + ", ".join(daftar_nama))
-        st.write(rekomendasi["reason"])
-
-        if st.button(f"Terapkan ke {data_app.progres.deck_aktif}"):
-            data_app.progres.ganti_seluruh_deck(rekomendasi["ids"])
-            data_app.simpan_progres()
-            st.rerun()
+    pass
 
 
 def tampilkan_impor_ekspor(data_app):
@@ -276,20 +249,3 @@ def tampilkan_halaman(data_app):
                 "efisiensi = damage per energi (60 = penuh), mobilitas = makin kecil retreat makin tinggi. "
                 "Arahkan kursor ke grafik untuk melihat nilai aslinya."
             )
-
-    # Bagian Ringkasan Deck dari AI
-    if kartu_di_deck:
-        st.divider()
-        st.subheader("🤖 Ringkasan deck dari AI")
-        tampilkan_tombol_ai(
-            teks_tombol="Ringkas deck saya",
-            kunci_cache=("deck", tuple(progres.deck)),
-            fungsi_tanya=ai.ringkas_isi_deck,
-            data_dikirim=kartu_di_deck,
-            kunci_tombol="ai_deck",
-        )
-
-    st.divider()
-    tampilkan_rekomendasi_ai(data_app)
-    st.divider()
-    tampilkan_impor_ekspor(data_app)
