@@ -297,12 +297,6 @@ def tampilkan_hasil_akhir(data_app, pertarungan):
         })
     tampilkan_tabel(tabel_hasil)
 
-    # Grafik garis total HP kedua tim per giliran
-    grafik = visualisasi.grafik_garis_hp(
-        pertarungan.riwayat_hp,
-        "Total HP kedua tim pada setiap giliran",
-    )
-    tampilkan_grafik(grafik)
 
     with st.expander("Lihat battle log lengkap"):
         tampilkan_catatan_pertarungan(pertarungan)
