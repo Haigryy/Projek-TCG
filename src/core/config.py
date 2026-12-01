@@ -22,15 +22,3 @@ class ErrorKonfigurasi(Exception):
 def ambil_alamat_api_kartu():
     alamatapi = os.getenv("CARD_API_URL", "").strip() # hapus garis miring '/' di ujung paling belakang supaya alamatnya rapi
     return alamatapi.rstrip("/")
-
-"""Mengambil alamat server, API key, nama model, dan batas waktu tunggu AI dari .env."""
-def ambil_pengaturan_ai():
-    batasWaktuT = os.getenv("AI_TIMEOUT", "120")
-    if not batasWaktuT:
-        batasWaktuT = "120"
-    return {
-        "base_url": os.getenv("AI_BASE_URL", "").strip().rstrip("/"),
-        "api_key": os.getenv("AI_API_KEY", "").strip(),
-        "model": os.getenv("AI_MODEL", "").strip(),
-        "timeout": float(batasWaktuT),
-    }
