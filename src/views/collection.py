@@ -118,6 +118,100 @@ def tampilkan_detail_kartu(data_app, kartu):
                 st.rerun()
 
 
+def pindah_halaman_koleksi(nomor_halaman):
+    """Dipanggil saat tombol panah atau tombol angka diklik: simpan nomor halaman yang dipilih."""
+    st.session_state["nomor_halaman_koleksi"] = nomor_halaman
+
+
+def pindah_halaman_dari_ketikan(total_halaman):
+    """Dipanggil saat pemain menekan Enter di kotak 'ketik halaman': lompat ke halaman itu."""
+    teks = str(st.session_state.get("ketik_halaman_koleksi", "")).strip()
+
+    # Kosongkan kotak ketik supaya siap dipakai lagi
+    st.session_state["ketik_halaman_koleksi"] = ""
+
+    if teks.isdigit():
+        nomor = max(1, min(int(teks), total_halaman))
+        st.session_state["nomor_halaman_koleksi"] = nomor
+
+
+def tampilkan_pemilih_halaman(halaman_sekarang, total_halaman):
+    """
+    Menampilkan barisan pemilih halaman dengan urutan:
+    panah kiri | halaman 1 | halaman sekarang | kotak ketik halaman | halaman terakhir | panah kanan
+
+    - Tombol 'halaman sekarang' hanya muncul jika bukan halaman 1 dan bukan halaman terakhir
+      (kalau tidak, tombol '1' atau tombol halaman terakhir yang berwarna merah).
+    - Halaman yang sedang dibuka selalu berwarna merah.
+    """
+    # Susun daftar komponen yang akan ditampilkan, urut dari kiri ke kanan
+    daftar_komponen = ["kiri", 1]
+    if 1 < halaman_sekarang < total_halaman:
+        daftar_komponen.append(halaman_sekarang)
+    daftar_komponen.append("ketik")
+    if total_halaman > 1:
+        daftar_komponen.append(total_halaman)
+    daftar_komponen.append("kanan")
+
+    # Tombol selebar 1 bagian, kotak ketik selebar 2 bagian, dan ada ruang kosong di kiri-kanan
+    lebar_kolom = [3]
+    for komponen in daftar_komponen:
+        if komponen == "ketik":
+            lebar_kolom.append(2)
+        else:
+            lebar_kolom.append(1)
+    lebar_kolom.append(3)
+
+    daftar_kolom = st.columns(lebar_kolom, vertical_alignment="center")
+    kolom_isi = daftar_kolom[1:-1]
+
+    for posisi in range(len(daftar_komponen)):
+        komponen = daftar_komponen[posisi]
+        kolom = kolom_isi[posisi]
+
+        if komponen == "kiri":
+            kolom.button(
+                "←",
+                key="hal_koleksi_sebelumnya",
+                disabled=halaman_sekarang <= 1,
+                on_click=pindah_halaman_koleksi,
+                args=(halaman_sekarang - 1,),
+                width="stretch",
+            )
+        elif komponen == "kanan":
+            kolom.button(
+                "→",
+                key="hal_koleksi_berikutnya",
+                disabled=halaman_sekarang >= total_halaman,
+                on_click=pindah_halaman_koleksi,
+                args=(halaman_sekarang + 1,),
+                width="stretch",
+            )
+        elif komponen == "ketik":
+            kolom.text_input(
+                "Ketik halaman",
+                key="ketik_halaman_koleksi",
+                placeholder=f"Ke hal. (1-{total_halaman})",
+                label_visibility="collapsed",
+                on_change=pindah_halaman_dari_ketikan,
+                args=(total_halaman,),
+            )
+        else:
+            if komponen == halaman_sekarang:
+                warna_tombol = "primary"
+            else:
+                warna_tombol = "secondary"
+
+            kolom.button(
+                str(komponen),
+                key=f"hal_koleksi_{komponen}",
+                type=warna_tombol,
+                on_click=pindah_halaman_koleksi,
+                args=(komponen,),
+                width="stretch",
+            )
+
+
 def tampilkan_halaman(data_app):
     """Menampilkan seluruh isi halaman Koleksi."""
     st.header("📚 Koleksi")
@@ -192,16 +286,17 @@ def tampilkan_halaman(data_app):
 
     # Jika pemain memilih tampilan Kartu: bagi menjadi beberapa halaman (8 kartu per halaman)
     total_halaman = (len(hasil) - 1) // JUMLAH_KARTU_PER_HALAMAN + 1
-    if total_halaman > 1:
-        nomor_halaman = st.number_input(
-            "Halaman",
-            min_value=1,
-            max_value=total_halaman,
-            value=1,
-            step=1,
-        )
-    else:
-        nomor_halaman = 1
+
+    # Jika pencarian/filter/urutan berubah, kembali ke halaman 1
+    tanda_filter = (kata_cari, tuple(filter_tipe), tuple(filter_rarity), urut_berdasarkan)
+    if st.session_state.get("tanda_filter_koleksi") != tanda_filter:
+        st.session_state["tanda_filter_koleksi"] = tanda_filter
+        st.session_state["nomor_halaman_koleksi"] = 1
+
+    # Pastikan nomor halaman tersimpan masih berada dalam rentang yang sah
+    nomor_halaman = st.session_state.get("nomor_halaman_koleksi", 1)
+    nomor_halaman = max(1, min(nomor_halaman, total_halaman))
+    st.session_state["nomor_halaman_koleksi"] = nomor_halaman
 
     indeks_awal = (nomor_halaman - 1) * JUMLAH_KARTU_PER_HALAMAN
     indeks_akhir = nomor_halaman * JUMLAH_KARTU_PER_HALAMAN
@@ -244,3 +339,8 @@ def tampilkan_halaman(data_app):
                         width="stretch",
                     ):
                         isi_penuh_deck_dengan(data_app, kartu)
+
+    # Pemilih halaman di bawah daftar kartu (hanya jika halamannya lebih dari 1)
+    if total_halaman > 1:
+        st.divider()
+        tampilkan_pemilih_halaman(nomor_halaman, total_halaman)
