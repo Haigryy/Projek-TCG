@@ -173,7 +173,7 @@ def rapikan_data_kartu(data_mentah):
     else:
         tipe_utama = "Colorless"
 
-    url_gambar = data_mentah.get("image") or ""
+    url_gambar = data_mentah.get("image") or "" #ambil URL dari API nanti ada image low / high .png
     info_set = data_mentah.get("set") or {}
 
     return {

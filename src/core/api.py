@@ -141,7 +141,7 @@ def unduh_banyak_set_kartu(daftar_id_set, fungsi_progres=None):
         # Langkah 1: Minta daftar ID kartu yang ada di tiap set
         daftarTSET = {}
         for idSet in daftar_id_set:
-            tugas = theardKerja.submit(ambil_json_dari_internet, f"sets/{quote(idSet)}")
+            tugas = theardKerja.submit(ambil_json_dari_internet, f"sets/{quote(idSet)}") #ambil set dari api
             daftarTSET[tugas] = idSet
 
         catatAsalID = {}  # Mencatat setiap ID kartu berasal dari set mana
@@ -161,7 +161,7 @@ def unduh_banyak_set_kartu(daftar_id_set, fungsi_progres=None):
         # Langkah 2: Unduh detail lengkap setiap kartu secara bersamaan
         daftarTugasKartu = {}
         for idKartu in catatAsalID:
-            tugas = theardKerja.submit(ambil_json_dari_internet, f"cards/{quote(idKartu)}")
+            tugas = theardKerja.submit(ambil_json_dari_internet, f"cards/{quote(idKartu)}") #ambil id kartu dari api 
             daftarTugasKartu[tugas] = idKartu
 
         totalKartu = len(daftarTugasKartu)
