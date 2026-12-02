@@ -12,46 +12,7 @@ from .cards import cari_damage_tertinggi, hitung_statistik_kumpulan_kartu
 
 def buat_tabel_kartu(jumlah_per_id, katalog_kartu):
     """Mengubah kamus {id_kartu: jumlah} menjadi tabel Pandas yang rapi."""
-    daftar_baris = []
-
-    for id_kartu, jumlah in jumlah_per_id.items():
-        kartu = katalog_kartu.get(id_kartu)
-        if not kartu:
-            continue
-
-        nama_semua_serangan = []
-        for jurus in kartu["attacks"]:
-            nama_semua_serangan.append(jurus["name"])
-
-        if kartu["weakness"]:
-            teks_weakness = kartu["weakness"]["type"]
-        else:
-            teks_weakness = "-"
-
-        if kartu["resistance"]:
-            teks_resistance = kartu["resistance"]["type"]
-        else:
-            teks_resistance = "-"
-
-        daftar_baris.append({
-            "ID": id_kartu,
-            "Nama": kartu["name"],
-            "Tipe": kartu["type"],
-            "Rarity": kartu["rarity"],
-            "HP": kartu["hp"],
-            "Damage maks": cari_damage_tertinggi(kartu),
-            "Serangan": ", ".join(nama_semua_serangan),
-            "Weakness": teks_weakness,
-            "Resistance": teks_resistance,
-            "Set": kartu["set_name"],
-            "Jumlah": jumlah,
-        })
-
-    urutan_kolom = [
-        "ID", "Nama", "Tipe", "Rarity", "HP", "Damage maks",
-        "Serangan", "Weakness", "Resistance", "Set", "Jumlah",
-    ]
-    return pd.DataFrame(daftar_baris, columns=urutan_kolom)
+    pass
 
 
 def hitung_jumlah_kartu_di_deck(daftar_id_deck):

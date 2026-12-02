@@ -89,61 +89,7 @@ def tampilkan_rekomendasi_ai(data_app):
 
 def tampilkan_impor_ekspor(data_app):
     """Menampilkan fitur unggah (impor) dan unduh (ekspor) deck dalam format JSON / CSV."""
-    st.subheader("📥 Impor dan 📤 ekspor deck")
-    kolom_kiri, kolom_kanan = st.columns(2)
-
-    # Sebelah kiri: Impor dari file komputer
-    with kolom_kiri:
-        file_unggahan = st.file_uploader("Impor deck (.json / .csv)", type=["json", "csv"])
-        if file_unggahan is not None and st.button(f"Terapkan file ke {data_app.progres.deck_aktif}"):
-            try:
-                daftar_id = baca_file_deck_unggahan(file_unggahan.name, file_unggahan.getvalue())
-            except ValueError as pesan_error:
-                st.error(f"File tidak bisa dibaca: {pesan_error}")
-            else:
-                id_dikenal = []
-                id_tidak_dikenal = []
-                for id_kartu in daftar_id:
-                    if id_kartu in data_app.katalog_kartu:
-                        id_dikenal.append(id_kartu)
-                    else:
-                        id_tidak_dikenal.append(id_kartu)
-
-                daftar_dilewati = data_app.progres.ganti_seluruh_deck(id_dikenal)
-                data_app.simpan_progres()
-
-                st.success(f"Deck diperbarui: {len(data_app.progres.deck)} kartu masuk.")
-                if id_tidak_dikenal:
-                    st.warning(
-                        f"{len(id_tidak_dikenal)} id tidak dikenal (set belum dimuat?): "
-                        + ", ".join(id_tidak_dikenal[:5])
-                    )
-                if daftar_dilewati:
-                    st.warning(
-                        "Dilewati karena tidak dimiliki atau deck penuh: "
-                        + "; ".join(daftar_dilewati[:5])
-                    )
-
-    # Sebelah kanan: Unduh deck saat ini
-    with kolom_kanan:
-        st.write(f"Unduh deck aktif: **{data_app.progres.deck_aktif}**")
-        deck_kosong = len(data_app.progres.deck) == 0
-
-        st.download_button(
-            "Deck (.json)",
-            buat_file_json_deck(data_app.progres, data_app.katalog_kartu),
-            "deck.json",
-            "application/json",
-            disabled=deck_kosong,
-        )
-        st.download_button(
-            "Deck (.csv)",
-            buat_file_csv_deck(data_app.progres, data_app.katalog_kartu),
-            "deck.csv",
-            "text/csv",
-            disabled=deck_kosong,
-        )
-
+    pass
 
 def tampilkan_halaman(data_app):
     """Menampilkan seluruh isi tab Deck."""

@@ -194,12 +194,4 @@ def tampilkan_tombol_ai(teks_tombol, kunci_cache, fungsi_tanya, data_dikirim, ku
     Menampilkan tombol untuk meminta penjelasan dari AI.
     Jawaban AI disimpan sementara di memori sesi supaya tidak perlu bertanya ulang tiap klik.
     """
-    if "cache_jawaban_ai" not in st.session_state:
-        st.session_state["cache_jawaban_ai"] = {}
-    cache_ai = st.session_state["cache_jawaban_ai"]
-
-    if st.button(teks_tombol, key=kunci_tombol):
-        cache_ai[kunci_cache] = fungsi_tanya(data_dikirim)
-
-    if kunci_cache in cache_ai:
-        st.info(cache_ai[kunci_cache])
+    pass
