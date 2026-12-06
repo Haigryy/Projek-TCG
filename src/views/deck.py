@@ -1,9 +1,6 @@
-"""
-ini buat nyusun deck
-"""
 import streamlit as st
 
-from core import ai, visualisasi as viz
+from core import ai, visualisasi
 from core.export import buat_file_csv_deck, buat_file_json_deck
 from core.state import (
     BATAS_JUMLAH_DECK,
@@ -87,14 +84,12 @@ def tampilkan_pengelola_deck(data_app):
 
 
 def tampilkan_rekomendasi_ai(data_app):
-    """Menampilkan bagian rekomendasi susunan deck otomatis dari pelatih AI."""
     pass
 
 
 def tampilkan_impor_ekspor(data_app):
     """Menampilkan fitur unggah (impor) dan unduh (ekspor) deck dalam format JSON / CSV."""
     pass
-
 
 def tampilkan_halaman(data_app):
     """Menampilkan seluruh isi tab Deck."""
@@ -139,78 +134,35 @@ def tampilkan_halaman(data_app):
             kartu_bisa_ditambah.append(kartu)
 
     if kartu_bisa_ditambah and len(progres.deck) < BATAS_KARTU_DECK:
-
-        kolom_pilih, kolom_tombol, kolom_penuh = st.columns([3, 1, 2], vertical_alignment="bottom")
-        kartu_pilihan = kolom_pilih.selectbox(
-            f"Tambah kartu ke {progres.deck_aktif}",
-            kartu_bisa_ditambah,
-            format_func=format_pilihan_kartu,
-        )
-        if kolom_tombol.button("Tambah", key="deck_add_btn", width="stretch"):
-            progres.tambah_ke_deck(kartu_pilihan["id"])
-            data_app.simpan_progres()
-            st.rerun()
-
-        # Tombol isi penuh hanya muncul untuk kartu yang punya lebih dari 1 salinan
-        jumlah_bisa_diisi = progres.hitung_slot_isi_penuh(kartu_pilihan["id"])
-        if jumlah_bisa_diisi >= 2:
-            if kolom_penuh.button(
-                f"Isi penuh (+{jumlah_bisa_diisi} salinan)",
-                key="deck_fill_btn",
-                width="stretch",
-            ):
-                jumlah, pesan = progres.isi_deck_dengan_kartu_kembar(kartu_pilihan["id"])
-                data_app.simpan_progres()
-                if pesan:
-                    simpan_pesan_kilat("warning", pesan)
-                else:
-                    simpan_pesan_kilat("success", f"{progres.deck_aktif} terisi penuh.")
-                st.rerun()
-
-    # Bagian Grafik analisis deck (Batang & Radar)
-    if progres.koleksi:
-        st.divider()
-        st.subheader("📊 Grafik deck")
-        kolom_batang, kolom_radar = st.columns(2)
-
-        with kolom_batang:
-            perbandingan = hitung_perbandingan_tipe(data_app)
-            grafik_batang = viz.grafik_batang_tipe(
-                perbandingan,
-                "Jumlah kartu per tipe: koleksi dan deck",
+            kolom_pilih_kartu, kolom_tambah, kolom_penuh = st.columns(
+                [4, 1.5, 2], vertical_alignment="bottom"
             )
-            tampilkan_grafik(grafik_batang)
-
-        with kolom_radar:
-            if kartu_di_deck:
-                grafik_radar = viz.grafik_radar_kartu(
-                    kartu_di_deck,
-                    "Radar statistik kartu di deck",
+    
+            with kolom_pilih_kartu:
+                kartu_pilihan = st.selectbox(
+                    "Pilih kartu untuk ditambahkan",
+                    options=kartu_bisa_ditambah,
+                    format_func=format_pilihan_kartu,
+                    key="deck_pilih_kartu",
                 )
-                tampilkan_grafik(grafik_radar)
-            else:
-                st.info("Radar muncul setelah ada kartu di deck.")
+    
+            if kartu_pilihan is not None:
+                if kolom_tambah.button("Tambah ke deck", key="deck_add_btn", width="stretch"):
+                    progres.tambah_ke_deck(kartu_pilihan["id"])
+                    data_app.simpan_progres()
+                    st.rerun()
+    
+                jumlah_bisa_diisi = progres.hitung_slot_isi_penuh(kartu_pilihan["id"])
+                if jumlah_bisa_diisi >= 2 and kolom_penuh.button(
+                    f"Isi penuh (+{jumlah_bisa_diisi} salinan)",
+                    key="deck_fill_btn",
+                    width="stretch",
+                ):
+                    _jumlah, pesan = progres.isi_deck_dengan_kartu_kembar(kartu_pilihan["id"])
+                    data_app.simpan_progres()
+                    if pesan:
+                        simpan_pesan_kilat("warning", pesan)
+                    else:
+                        simpan_pesan_kilat("success", f"{progres.deck_aktif} terisi penuh.")
+                    st.rerun()
 
-        if kartu_di_deck:
-            st.caption(
-                "Skala 0-100: HP dan damage maks dibagi 200, variasi serangan = jumlah serangan (maks 3), "
-                "efisiensi = damage per energi (60 = penuh), mobilitas = makin kecil retreat makin tinggi. "
-                "Arahkan kursor ke grafik untuk melihat nilai aslinya."
-            )
-
-    # Bagian Ringkasan Deck dari AI
-    if kartu_di_deck:
-        st.divider()
-        st.subheader("🤖 Ringkasan deck dari AI")
-        tampilkan_tombol_ai(
-            teks_tombol="Ringkas deck saya",
-            kunci_cache=("deck", tuple(progres.deck)),
-            fungsi_tanya=ai.ringkas_isi_deck,
-            data_dikirim=kartu_di_deck,
-            kunci_tombol="ai_deck",
-        )
-
-    st.divider()
-    tampilkan_rekomendasi_ai(data_app)
-    st.divider()
-    tampilkan_impor_ekspor(data_app)

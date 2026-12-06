@@ -108,7 +108,3 @@ class Antrean:
             yield gerbong_sekarang.isi
             gerbong_sekarang = gerbong_sekarang.berikutnya
 
-
-# Nama panggilan alternatif (Bahasa Inggris) agar tetap mudah dikenali secara umum
-Stack = Tumpukan
-Queue = Antrean

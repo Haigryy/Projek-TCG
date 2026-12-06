@@ -13,7 +13,6 @@ from .cards import (
     hitung_statistik_kumpulan_kartu,
     ringkas_kartu_untuk_ai,
 )
-from .config import ambil_pengaturan_ai
 
 # Aturan peran (prompt sistem) agar AI selalu ramah, singkat, dan tidak mengarang angka
 ATURAN_PELATIH_AI = (

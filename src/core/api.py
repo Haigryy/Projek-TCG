@@ -10,17 +10,32 @@ import json
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed #ini theard pool biar bisa banyak req sekaligus, memberi hasil begitu tiap req selesai
-from urllib.parse import quote #encode id agar aman di url ges
+from concurrent.futures import (  #ini theard pool biar bisa banyak req sekaligus, memberi hasil begitu tiap req selesai
+    ThreadPoolExecutor,
+    as_completed,
+)
+from urllib.parse import quote  #encode id agar aman di url ges
+
 import requests
-from requests.adapters import HTTPAdapter #library http
-from .cards import apakah_rarity_diizinkan, rapikan_data_kartu #ini nanti ambil dari card trus ambil fungsinya
-from .config import SETKARTUREK, FOLDER_CACHE, ErrorKonfigurasi, ambil_alamat_api_kartu #ini nanti ambil dari config trus ambil fungsinya
+from requests.adapters import HTTPAdapter  #library http
+
+from .cards import (  #ini nanti ambil dari card trus ambil fungsinya
+    apakah_rarity_diizinkan,
+    rapikan_data_kartu,
+)
+from .config import (  #ini nanti ambil dari config trus ambil fungsinya
+    FOLDER_CACHE,
+    SETKARTUREK,
+    ErrorKonfigurasi,
+    ambil_alamat_api_kartu,
+)
 
 JUMTHEARD = 32 #jumlah theard pararel maks
 
 simpananKonek = threading.local() #Penyimpanan koneksi internet per pekerja supaya koneksi bisa dipakai berulang kali
 
+class ErrorApiKartu(Exception):
+    """Pesan error jika pengambilan data kartu dari internet mengalami gangguan."""
 
 """
 Mengambil (atau membuat baru) koneksi HTTP untuk mengunduh data dari internet
@@ -126,7 +141,7 @@ def unduh_banyak_set_kartu(daftar_id_set, fungsi_progres=None):
         # Langkah 1: Minta daftar ID kartu yang ada di tiap set
         daftarTSET = {}
         for idSet in daftar_id_set:
-            tugas = theardKerja.submit(ambil_json_dari_internet, f"sets/{quote(idSet)}")
+            tugas = theardKerja.submit(ambil_json_dari_internet, f"sets/{quote(idSet)}") #ambil set dari api
             daftarTSET[tugas] = idSet
 
         catatAsalID = {}  # Mencatat setiap ID kartu berasal dari set mana
@@ -146,7 +161,7 @@ def unduh_banyak_set_kartu(daftar_id_set, fungsi_progres=None):
         # Langkah 2: Unduh detail lengkap setiap kartu secara bersamaan
         daftarTugasKartu = {}
         for idKartu in catatAsalID:
-            tugas = theardKerja.submit(ambil_json_dari_internet, f"cards/{quote(idKartu)}")
+            tugas = theardKerja.submit(ambil_json_dari_internet, f"cards/{quote(idKartu)}") #ambil id kartu dari api 
             daftarTugasKartu[tugas] = idKartu
 
         totalKartu = len(daftarTugasKartu)

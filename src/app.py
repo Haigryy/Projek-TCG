@@ -105,7 +105,7 @@ def tampilkan_panel_kiri(nama_pemain: str, progres: ProgresPemain) -> None:
         kolom_kanan_2.metric("Rekor (M/K)", f"{progres.menang}/{progres.kalah}")
 
         st.divider()
-
+            
         warna_pengaturan = (
             "primary"
             if st.session_state["halaman_aktif"] == NAMA_MENU_PENGATURAN
