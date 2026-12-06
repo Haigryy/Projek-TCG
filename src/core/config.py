@@ -1,4 +1,6 @@
+import json
 import os
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -22,3 +24,53 @@ class ErrorKonfigurasi(Exception):
 def ambil_alamat_api_kartu():
     alamatapi = os.getenv("CARD_API_URL", "").strip() # hapus garis miring '/' di ujung paling belakang supaya alamatnya rapi
     return alamatapi.rstrip("/")
+
+
+# File tempat menyimpan pengaturan AI (URL server Unsloth via Cloudflare + kunci API)
+# yang diubah melalui halaman Pengaturan, sehingga tidak hilang saat aplikasi di-restart.
+FILE_PENGATURAN_AI = FOLDER_DATA / "pengaturan_ai.json"
+
+
+def baca_pengaturan_ai_dari_file():
+    """Membaca pengaturan AI (URL dan kunci API) yang disimpan pemain di file JSON."""
+    try:
+        isi = FILE_PENGATURAN_AI.read_text(encoding="utf-8")
+        data = json.loads(isi)
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def simpan_pengaturan_ai_ke_file(base_url, api_key):
+    """Menyimpan URL server AI dan kunci API ke file JSON agar tidak hilang saat restart."""
+    FILE_PENGATURAN_AI.parent.mkdir(parents=True, exist_ok=True)
+    file_sementara = FILE_PENGATURAN_AI.with_suffix(".tmp")
+    data = {
+        "base_url": (base_url or "").strip().rstrip("/"),
+        "api_key": (api_key or "").strip(),
+        "disimpan_pada": int(time.time()),
+    }
+    file_sementara.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    os.replace(file_sementara, FILE_PENGATURAN_AI)
+
+
+def ambil_pengaturan_ai():
+    """Mengambil alamat server, API key, nama model, dan batas waktu tunggu AI.
+
+    Prioritas: pengaturan yang disimpan di file JSON (diubah lewat halaman Pengaturan)
+    lebih dulu, baru file .env sebagai cadangan. Ini berguna karena URL Cloudflare
+    Unsloth berubah setiap server dihidupkan ulang.
+    """
+    berkas = baca_pengaturan_ai_dari_file()
+    batas_waktu_teks = os.getenv("AI_TIMEOUT", "120")
+    if not batas_waktu_teks:
+        batas_waktu_teks = "120"
+
+    return {
+        "base_url": (berkas.get("base_url") or os.getenv("AI_BASE_URL", "")).strip().rstrip("/"),
+        "api_key": (berkas.get("api_key") or os.getenv("AI_API_KEY", "")).strip(),
+        "model": os.getenv("AI_MODEL", "").strip(),
+        "timeout": float(batas_waktu_teks),
+    }
