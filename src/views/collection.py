@@ -55,21 +55,6 @@ def tambah_satu_ke_deck(data_app, kartu):
         st.warning(f"{progres.deck_aktif}: {pesan}")
 
 
-def isi_penuh_deck_dengan(data_app, kartu):
-    """Mengisi slot kosong deck yang dipilih dengan salinan kartu ini sebanyak mungkin."""
-    progres = data_app.progres
-    jumlah, pesan = progres.isi_deck_dengan_kartu_kembar(kartu["id"])
-    if jumlah > 0:
-        data_app.simpan_progres()
-        if pesan:
-            simpan_pesan_kilat("warning", f"{kartu['name']} ×{jumlah} masuk ke {progres.deck_aktif}. {pesan}")
-        else:
-            simpan_pesan_kilat("success", f"{progres.deck_aktif} terisi penuh dengan {kartu['name']}.")
-        st.rerun()
-    else:
-        st.warning(f"{progres.deck_aktif}: {pesan}")
-
-
 def tampilkan_detail_kartu(data_app, kartu):
     """Menampilkan kotak detail 1 kartu lengkap dengan tampilan 3D, tombol Deck, dan ringkasan AI."""
     with st.container(border=True):
@@ -85,13 +70,7 @@ def tampilkan_detail_kartu(data_app, kartu):
             st.markdown(buat_teks_detail_serangan(kartu))
 
             nama_deck = data_app.progres.deck_aktif
-            bisa_isi_penuh = data_app.progres.hitung_slot_isi_penuh(kartu["id"]) >= 2
-
-            if bisa_isi_penuh:
-                kolom_tambah, kolom_penuh, kolom_tutup = st.columns(3)
-            else:
-                kolom_tambah, kolom_tutup = st.columns(2)
-                kolom_penuh = None
+            kolom_tambah, kolom_tutup = st.columns(2)
 
             if kolom_tambah.button(
                 f"Tambah ke {nama_deck}",
@@ -99,14 +78,6 @@ def tampilkan_detail_kartu(data_app, kartu):
                 width="stretch",
             ):
                 tambah_satu_ke_deck(data_app, kartu)
-
-            if kolom_penuh is not None and kolom_penuh.button(
-                "Isi penuh deck",
-                key=f"detail_fill_{kartu['id']}",
-                help="Isi semua slot kosong deck dengan salinan kartu ini.",
-                width="stretch",
-            ):
-                isi_penuh_deck_dengan(data_app, kartu)
 
             if kolom_tutup.button("Tutup detail", key="close_detail", width="stretch"):
                 st.session_state.pop("id_kartu_detail", None)
@@ -224,7 +195,7 @@ def tampilkan_halaman(data_app):
         st.info("Koleksi masih kosong. Tarik kartu dulu di halaman **Gacha**.")
         return
 
-    # Pilih deck tujuan: tombol "+ Deck" dan "Isi penuh" di bawah memakai deck ini
+    # Pilih deck tujuan: tombol "+ Deck" di bawah memakai deck ini
     tampilkan_pesan_kilat()
     tampilkan_pemilih_deck(data_app, "deck_koleksi", label="Tambah kartu ke deck")
 
@@ -337,17 +308,6 @@ def tampilkan_halaman(data_app):
                     width="stretch",
                 ):
                     tambah_satu_ke_deck(data_app, kartu)
-
-                # Kartu kembar: tombol tambahan untuk mengisi penuh deck
-                jumlah_bisa_diisi = data_app.progres.hitung_slot_isi_penuh(id_kartu)
-                if jumlah_bisa_diisi >= 2:
-                    if st.button(
-                        f"Isi penuh (+{jumlah_bisa_diisi})",
-                        key=f"fill_{id_kartu}",
-                        help=f"Isi slot kosong {data_app.progres.deck_aktif} dengan kartu ini.",
-                        width="stretch",
-                    ):
-                        isi_penuh_deck_dengan(data_app, kartu)
 
     # Pemilih halaman di bawah daftar kartu (hanya jika halamannya lebih dari 1)
     if total_halaman > 1:

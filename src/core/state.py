@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+from pathlib import PurePath
 
 BATAS_KARTU_DECK = 6
 BATAS_JUMLAH_DECK = 10
@@ -189,49 +190,18 @@ class ProgresPemain:
             self.ambil_isi_deck(nama_deck).append(id_kartu)
         return boleh, pesan
 
-    def hitung_slot_isi_penuh(self, id_kartu, nama_deck=None):
-        isi_deck = self.ambil_isi_deck(nama_deck)
-        slot_kosong = BATAS_KARTU_DECK - len(isi_deck)
-        salinan_tersisa = self.hitung_jumlah_dimiliki(id_kartu) - isi_deck.count(id_kartu)
-        return max(0, min(slot_kosong, salinan_tersisa))
-
-    def isi_deck_dengan_kartu_kembar(self, id_kartu, nama_deck=None):
-        isi_deck = self.ambil_isi_deck(nama_deck)
-
-        if len(isi_deck) >= BATAS_KARTU_DECK:
-            return 0, f"Deck penuh (maks {BATAS_KARTU_DECK} kartu)."
-
-        jumlah_tambah = self.hitung_slot_isi_penuh(id_kartu, nama_deck)
-        if jumlah_tambah == 0:
-            return 0, "Kamu tidak punya salinan lagi dari kartu ini."
-
-        for _ in range(jumlah_tambah):
-            isi_deck.append(id_kartu)
-
-        if len(isi_deck) >= BATAS_KARTU_DECK:
-            return jumlah_tambah, ""
-
-        punya = self.hitung_jumlah_dimiliki(id_kartu)
-        return jumlah_tambah, (
-            f"Hanya {jumlah_tambah} salinan yang bisa ditambah (kamu punya {punya}), "
-            "jadi deck belum penuh."
-        )
-
     def hapus_dari_deck(self, nomor_urut, nama_deck=None):
         """Mengeluarkan kartu dari deck berdasarkan nomor urutannya."""
         isi_deck = self.ambil_isi_deck(nama_deck)
         if 0 <= nomor_urut < len(isi_deck):
             isi_deck.pop(nomor_urut)
 
-    def ganti_seluruh_deck(self, daftar_id_kartu, nama_deck=None):
+    def saring_kartu_untuk_deck(self, daftar_id_kartu):
         """
-        Mengganti seluruh isi deck sekaligus (misal dari rekomendasi AI atau impor file).
-        Jika ada kartu yang tidak dimiliki atau melebihi batas 6 kartu, kartu itu dilewati.
-        Mengembalikan daftar catatan kartu mana saja yang dilewati.
+        Memilih kartu dari daftar yang boleh masuk ke 1 deck: maksimal 6 kartu dan
+        tidak melebihi jumlah salinan yang dimiliki. Kartu boleh dipakai lagi di deck lain.
+        Mengembalikan (isi_deck, daftar_catatan_kartu_dilewati).
         """
-        if nama_deck is None:
-            nama_deck = self.deck_aktif
-
         deck_baru = []
         daftar_dilewati = []
 
@@ -243,8 +213,60 @@ class ProgresPemain:
             else:
                 deck_baru.append(id_kartu)
 
+        return deck_baru, daftar_dilewati
+
+    def ganti_seluruh_deck(self, daftar_id_kartu, nama_deck=None):
+        """
+        Mengganti seluruh isi deck sekaligus (misal dari rekomendasi AI).
+        Kartu yang tidak dimiliki atau melebihi batas 6 kartu dilewati.
+        Mengembalikan daftar catatan kartu mana saja yang dilewati.
+        """
+        if nama_deck is None:
+            nama_deck = self.deck_aktif
+
+        deck_baru, daftar_dilewati = self.saring_kartu_untuk_deck(daftar_id_kartu)
         self.decks[nama_deck] = deck_baru
         return daftar_dilewati
+
+    def buat_nama_deck_dari_file(self, nama_file):
+        """Nama deck = nama file tanpa ekstensi; jika sudah ada ditambah angka: "tim", "tim 2", "tim 3"."""
+        dasar = bersihkan_nama_deck(PurePath(str(nama_file)).stem)
+        if not dasar:
+            dasar = "Deck impor"
+        dasar = dasar[:BATAS_PANJANG_NAMA_DECK].strip()
+
+        boleh, _ = self.cek_nama_deck_sah(dasar)
+        if boleh:
+            return dasar
+
+        nomor = 2
+        while True:
+            akhiran = f" {nomor}"
+            nama = dasar[: BATAS_PANJANG_NAMA_DECK - len(akhiran)].rstrip() + akhiran
+            boleh, _ = self.cek_nama_deck_sah(nama)
+            if boleh:
+                return nama
+            nomor += 1
+
+    def impor_sebagai_deck_baru(self, nama_file, daftar_id_kartu):
+        """
+        Membuat deck BARU bernama sesuai file dari daftar id hasil impor, lalu mengaktifkannya.
+        Semua kartu di file harus memenuhi syarat (dimiliki dan maksimal 6 kartu); jika ada
+        satu saja yang tidak memenuhi, seluruh impor dibatalkan dan tidak ada deck yang dibuat.
+        Deck lain tidak diubah. Mengembalikan (nama_deck_baru, daftar_dilewati, pesan_error);
+        jika gagal, nama_deck_baru = None.
+        """
+        if len(self.decks) >= BATAS_JUMLAH_DECK:
+            return None, [], f"Jumlah deck sudah maksimal ({BATAS_JUMLAH_DECK}). Hapus satu deck dulu."
+
+        isi_deck, daftar_dilewati = self.saring_kartu_untuk_deck(daftar_id_kartu)
+        if daftar_dilewati:
+            return None, daftar_dilewati, "Import dibatalkan, ada kartu yang tidak memenuhi syarat."
+
+        nama_baru = self.buat_nama_deck_dari_file(nama_file)
+        self.buat_deck_baru(nama_baru)      # sekaligus menjadikannya deck aktif
+        self.decks[nama_baru] = isi_deck
+        return nama_baru, daftar_dilewati, ""
 
     # ------------------------------------------------------------------
     # Simpan & muat

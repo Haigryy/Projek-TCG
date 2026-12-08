@@ -118,37 +118,41 @@ def tampilkan_impor_ekspor(data_app):
     st.subheader("📥 Impor dan 📤 ekspor deck")
     kolom_kiri, kolom_kanan = st.columns(2)
 
-    # Sebelah kiri: Impor dari file komputer
+    # Sebelah kiri: Impor dari file. Hasilnya langsung jadi deck baru bernama sesuai file.
     with kolom_kiri:
-        file_unggahan = st.file_uploader("Impor deck (.json / .csv)", type=["json", "csv"])
-        if file_unggahan is not None and st.button(f"Terapkan file ke {data_app.progres.deck_aktif}"):
+        # Nomor di key dinaikkan setelah impor supaya kotak unggah kosong lagi
+        kunci_unggah = f"unggah_deck_{st.session_state.get('versi_unggah_deck', 0)}"
+        file_unggahan = st.file_uploader("Impor deck (.json / .csv)", type=["json", "csv"], key=kunci_unggah)
+        if file_unggahan is not None and st.button("Impor sebagai deck baru", key="deck_impor_btn"):
             try:
                 daftar_id = baca_file_deck_unggahan(file_unggahan.name, file_unggahan.getvalue())
             except ValueError as pesan_error:
                 st.error(f"File tidak bisa dibaca: {pesan_error}")
             else:
-                id_dikenal = []
                 id_tidak_dikenal = []
                 for id_kartu in daftar_id:
-                    if id_kartu in data_app.katalog_kartu:
-                        id_dikenal.append(id_kartu)
-                    else:
+                    if id_kartu not in data_app.katalog_kartu:
                         id_tidak_dikenal.append(id_kartu)
 
-                daftar_dilewati = data_app.progres.ganti_seluruh_deck(id_dikenal)
-                data_app.simpan_progres()
-
-                st.success(f"Deck diperbarui: {len(data_app.progres.deck)} kartu masuk.")
+                # Satu saja kartu yang bermasalah -> seluruh import dibatalkan, tidak ada deck dibuat
                 if id_tidak_dikenal:
-                    st.warning(
-                        f"{len(id_tidak_dikenal)} id tidak dikenal (set belum dimuat?): "
+                    st.error(
+                        "Import dibatalkan, ada id kartu yang tidak dikenal (set belum dimuat?): "
                         + ", ".join(id_tidak_dikenal[:5])
                     )
-                if daftar_dilewati:
-                    st.warning(
-                        "Dilewati karena tidak dimiliki atau deck penuh: "
-                        + "; ".join(daftar_dilewati[:5])
+                else:
+                    nama_baru, daftar_dilewati, pesan_gagal = data_app.progres.impor_sebagai_deck_baru(
+                        file_unggahan.name, daftar_id
                     )
+
+                    if nama_baru is None:
+                        st.error(pesan_gagal)
+                    else:
+                        data_app.simpan_progres()
+                        jumlah_masuk = len(data_app.progres.ambil_isi_deck(nama_baru))
+                        simpan_pesan_kilat("success", f'Deck "{nama_baru}" dibuat: {jumlah_masuk} kartu masuk.')
+                        st.session_state["versi_unggah_deck"] = st.session_state.get("versi_unggah_deck", 0) + 1
+                        st.rerun()
 
     # Sebelah kanan: Unduh deck saat ini
     with kolom_kanan:
@@ -213,8 +217,8 @@ def tampilkan_halaman(data_app):
             kartu_bisa_ditambah.append(kartu)
 
     if kartu_bisa_ditambah and len(progres.deck) < BATAS_KARTU_DECK:
-            kolom_pilih_kartu, kolom_tambah, kolom_penuh = st.columns(
-                [4, 1.5, 2], vertical_alignment="bottom"
+            kolom_pilih_kartu, kolom_tambah = st.columns(
+                [4, 1.5], vertical_alignment="bottom"
             )
     
             with kolom_pilih_kartu:
@@ -229,20 +233,6 @@ def tampilkan_halaman(data_app):
                 if kolom_tambah.button("Tambah ke deck", key="deck_add_btn", width="stretch"):
                     progres.tambah_ke_deck(kartu_pilihan["id"])
                     data_app.simpan_progres()
-                    st.rerun()
-    
-                jumlah_bisa_diisi = progres.hitung_slot_isi_penuh(kartu_pilihan["id"])
-                if jumlah_bisa_diisi >= 2 and kolom_penuh.button(
-                    f"Isi penuh (+{jumlah_bisa_diisi} salinan)",
-                    key="deck_fill_btn",
-                    width="stretch",
-                ):
-                    _jumlah, pesan = progres.isi_deck_dengan_kartu_kembar(kartu_pilihan["id"])
-                    data_app.simpan_progres()
-                    if pesan:
-                        simpan_pesan_kilat("warning", pesan)
-                    else:
-                        simpan_pesan_kilat("success", f"{progres.deck_aktif} terisi penuh.")
                     st.rerun()
 
     # Bagian Grafik analisis deck (Batang & Radar)

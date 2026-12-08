@@ -150,8 +150,9 @@ def tampilkan_kotak_kartu(kartu, jumlah=None, lebar=160):
             unsafe_allow_html=True,
         )
 
-    if jumlah is not None and jumlah > 1:
-        teks_jumlah = f" ×{jumlah}"
+    # Di Koleksi: jumlah salinan yang dimiliki ditampilkan di samping nama, mis. "Cleffa (2x)"
+    if jumlah is not None:
+        teks_jumlah = f" ({jumlah}x)"
     else:
         teks_jumlah = ""
 
