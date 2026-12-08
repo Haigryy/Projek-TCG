@@ -256,8 +256,62 @@ def hitung_skor_kekuatan_kartu(kartu):
 
 
 def hitung_statistik_kumpulan_kartu(daftar_kartu):
-    pass
+    hitung_tipe = {}
+    hitung_rarity = {}
+    hitung_kelemahan = {}
+    total_hp = 0
+    total_damage_maks = 0
+
+    for kartu in daftar_kartu:
+        tipe = kartu["type"]
+        rarity = kartu["rarity"]
+
+        hitung_tipe[tipe] = hitung_tipe.get(tipe, 0) + 1
+        hitung_rarity[rarity] = hitung_rarity.get(rarity, 0) + 1
+
+        if kartu["weakness"]:
+            tipe_lemah = kartu["weakness"]["type"]
+            hitung_kelemahan[tipe_lemah] = hitung_kelemahan.get(tipe_lemah, 0) + 1
+
+        total_hp = total_hp + kartu["hp"]
+        total_damage_maks = total_damage_maks + cari_damage_tertinggi(kartu)
+
+    jumlah_kartu = len(daftar_kartu)
+    if jumlah_kartu > 0:
+        rata_hp = round(total_hp / jumlah_kartu, 1)
+        rata_damage = round(total_damage_maks / jumlah_kartu, 1)
+    else:
+        rata_hp = 0
+        rata_damage = 0
+
+    return {
+        "jumlah_kartu": jumlah_kartu,
+        "jumlah_per_tipe": hitung_tipe,
+        "jumlah_per_rarity": hitung_rarity,
+        "rata_rata_hp": rata_hp,
+        "rata_rata_damage_maks": rata_damage,
+        "kelemahan_tim": hitung_kelemahan,
+    }
 
 
 def ringkas_kartu_untuk_ai(kartu):
-    pass
+    daftar_serangan = []
+    for jurus in kartu["attacks"]:
+        daftar_serangan.append({
+            "nama": jurus["name"],
+            "damage": jurus["damage"],
+            "energi": jurus["energy"],
+            "efek": jurus["text"][:80],
+        })
+
+    return {
+        "id": kartu["id"],
+        "nama": kartu["name"],
+        "tipe": kartu["type"],
+        "hp": kartu["hp"],
+        "rarity": kartu["rarity"],
+        "serangan": daftar_serangan,
+        "weakness": kartu["weakness"],
+        "resistance": kartu["resistance"],
+        "retreat": kartu["retreat"],
+    }
