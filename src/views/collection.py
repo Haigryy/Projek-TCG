@@ -6,7 +6,6 @@ from core.cards import cari_damage_tertinggi
 from core.export import buat_tabel_kartu
 from core.gacha import ambil_peringkat_rarity
 
-from .card3d import tampilkan_kartu_3d
 from .common import (
     buat_teks_detail_serangan,
     hitung_perbandingan_tipe,
@@ -77,10 +76,7 @@ def tampilkan_detail_kartu(data_app, kartu):
         kolom_kiri, kolom_kanan = st.columns([1, 2])
 
         with kolom_kiri:
-            if kartu["image_large"]:
-                tampilkan_kartu_3d(kartu["image_large"])
-            else:
-                tampilkan_kotak_kartu(kartu, lebar=200)
+            tampilkan_kotak_kartu(kartu, lebar=200)
 
         with kolom_kanan:
             st.subheader(kartu["name"])
