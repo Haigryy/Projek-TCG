@@ -4,6 +4,7 @@ Ini buat kartu bisa digeser geser 3d gitu lah
 import base64
 import json
 import tempfile
+from pathlib import Path
 
 import streamlit as st
 
@@ -271,4 +272,4 @@ def tampilkan_kartu_3d(url_gambar_depan, tinggi=500):
         mode="w", suffix=".html", delete=False, encoding="utf-8"
     ) as berkas_html:
         berkas_html.write(html_siap)
-        st.iframe(berkas_html.name, height=tinggi)
+        st.iframe(Path(berkas_html.name), height=tinggi)

@@ -104,14 +104,13 @@ def tampilkan_detail_kartu(data_app, kartu):
             ):
                 tambah_satu_ke_deck(data_app, kartu)
 
-            if kolom_penuh is not None:
-                if kolom_penuh.button(
-                    "Isi penuh deck",
-                    key=f"detail_fill_{kartu['id']}",
-                    help="Isi semua slot kosong deck dengan salinan kartu ini.",
-                    width="stretch",
-                ):
-                    isi_penuh_deck_dengan(data_app, kartu)
+            if kolom_penuh is not None and kolom_penuh.button(
+                "Isi penuh deck",
+                key=f"detail_fill_{kartu['id']}",
+                help="Isi semua slot kosong deck dengan salinan kartu ini.",
+                width="stretch",
+            ):
+                isi_penuh_deck_dengan(data_app, kartu)
 
             if kolom_tutup.button("Tutup detail", key="close_detail", width="stretch"):
                 st.session_state.pop("id_kartu_detail", None)
