@@ -1,7 +1,7 @@
-
 import csv
 import io
 import json
+import re
 from datetime import datetime
 from xml.sax.saxutils import escape
 
@@ -62,8 +62,29 @@ def hitung_jumlah_kartu_di_deck(daftar_id_deck):
     return hitungan
 
 
+def buat_nama_sheet_deck(nama_deck, nama_terpakai):
+    """
+    Membuat nama tab Excel dari nama deck.
+    Aturan Excel: maksimal 31 karakter, tanpa []:*?/\\, tidak boleh kembar (huruf besar/kecil dianggap sama).
+    """
+    nama = re.sub(r"[\[\]:*?/\\]", "-", str(nama_deck)).strip("' ")
+    if not nama:
+        nama = "Deck"
+    nama = nama[:31]
+
+    kandidat = nama
+    nomor = 2
+    while kandidat.lower() in nama_terpakai:
+        akhiran = f" ({nomor})"
+        kandidat = nama[: 31 - len(akhiran)] + akhiran
+        nomor += 1
+
+    nama_terpakai.add(kandidat.lower())
+    return kandidat
+
+
 def buat_file_excel(progres, katalog_kartu):
-    """Membuat file Excel (.xlsx) dengan 3 tab: Koleksi, Deck, dan Statistik."""
+    """Membuat file Excel (.xlsx): tab Koleksi, satu tab untuk SETIAP deck, dan tab Statistik."""
     # Ambil data lengkap kartu yang dimiliki pemain
     kartu_dimiliki = []
     for id_kartu in progres.koleksi:
@@ -94,11 +115,17 @@ def buat_file_excel(progres, katalog_kartu):
     penampung_excel = io.BytesIO()
     with pd.ExcelWriter(penampung_excel, engine="openpyxl") as penulis:
         tabel_koleksi = buat_tabel_kartu(progres.koleksi, katalog_kartu)
-        tabel_deck = buat_tabel_kartu(hitung_jumlah_kartu_di_deck(progres.deck), katalog_kartu)
         tabel_statistik = pd.DataFrame(baris_statistik, columns=["Keterangan", "Nilai"])
 
+        nama_sheet_terpakai = {"koleksi", "statistik"}
         tabel_koleksi.to_excel(penulis, sheet_name="Koleksi", index=False)
-        tabel_deck.to_excel(penulis, sheet_name="Deck", index=False)
+
+        # Satu tab per deck, urut sesuai urutan deck dibuat
+        for nama_deck, isi_deck in progres.decks.items():
+            tabel_deck = buat_tabel_kartu(hitung_jumlah_kartu_di_deck(isi_deck), katalog_kartu)
+            nama_sheet = buat_nama_sheet_deck(nama_deck, nama_sheet_terpakai)
+            tabel_deck.to_excel(penulis, sheet_name=nama_sheet, index=False)
+
         tabel_statistik.to_excel(penulis, sheet_name="Statistik", index=False)
 
         # Atur lebar kolom otomatis & bekukan baris judul agar enak dibaca di Excel
