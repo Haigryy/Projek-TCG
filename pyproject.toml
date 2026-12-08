@@ -5,10 +5,10 @@ description = "Aplikasi Streamlit untuk pemula TCG: gacha, koleksi, deck, dan la
 readme = "README.md"
 authors = [
     { name = "Haigry", email = "IgnatiusHaryo2007@gmail.com" },
-    { name = "Okky", email = "okkyituokky@gmail.com"},
-    { name = "Brayen", email = "r.fkr147@gmail.com"}
+    { name = "Okky", email = "okkyituokky@gmail.com" },
+    { name = "Brayen", email = "r.fkr147@gmail.com" },
 ]
-requires-python = ">=3.12"
+requires-python = ">=3.11,<4"
 dependencies = [
     "streamlit>=1.50",
     "pandas>=2.0",
