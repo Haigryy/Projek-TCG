@@ -84,12 +84,91 @@ def tampilkan_pengelola_deck(data_app):
 
 
 def tampilkan_rekomendasi_ai(data_app):
-    pass
+    st.subheader("🤖 Rekomendasi deck dari AI")
+    kartu_dimiliki = data_app.ambil_kartu_dimiliki()
+
+    if len(kartu_dimiliki) < 3:
+        st.info("Kumpulkan minimal 3 kartu dulu supaya AI punya bahan untuk merekomendasikan.")
+        return
+
+    if st.button("Minta rekomendasi deck"):
+        st.session_state["rekomendasi_deck"] = ai.rekomendasikan_deck(
+            kartu_dimiliki,
+            BATAS_KARTU_DECK,
+        )
+
+    rekomendasi = st.session_state.get("rekomendasi_deck")
+    if rekomendasi:
+        daftar_nama = []
+        for id_kartu in rekomendasi["ids"]:
+            if id_kartu in data_app.katalog_kartu:
+                daftar_nama.append(data_app.katalog_kartu[id_kartu]["name"])
+
+        st.success("**Deck yang disarankan:** " + ", ".join(daftar_nama))
+        st.write(rekomendasi["reason"])
+
+        if st.button(f"Terapkan ke {data_app.progres.deck_aktif}"):
+            data_app.progres.ganti_seluruh_deck(rekomendasi["ids"])
+            data_app.simpan_progres()
+            st.rerun()
 
 
 def tampilkan_impor_ekspor(data_app):
     """Menampilkan fitur unggah (impor) dan unduh (ekspor) deck dalam format JSON / CSV."""
-    pass
+    st.subheader("📥 Impor dan 📤 ekspor deck")
+    kolom_kiri, kolom_kanan = st.columns(2)
+
+    # Sebelah kiri: Impor dari file komputer
+    with kolom_kiri:
+        file_unggahan = st.file_uploader("Impor deck (.json / .csv)", type=["json", "csv"])
+        if file_unggahan is not None and st.button(f"Terapkan file ke {data_app.progres.deck_aktif}"):
+            try:
+                daftar_id = baca_file_deck_unggahan(file_unggahan.name, file_unggahan.getvalue())
+            except ValueError as pesan_error:
+                st.error(f"File tidak bisa dibaca: {pesan_error}")
+            else:
+                id_dikenal = []
+                id_tidak_dikenal = []
+                for id_kartu in daftar_id:
+                    if id_kartu in data_app.katalog_kartu:
+                        id_dikenal.append(id_kartu)
+                    else:
+                        id_tidak_dikenal.append(id_kartu)
+
+                daftar_dilewati = data_app.progres.ganti_seluruh_deck(id_dikenal)
+                data_app.simpan_progres()
+
+                st.success(f"Deck diperbarui: {len(data_app.progres.deck)} kartu masuk.")
+                if id_tidak_dikenal:
+                    st.warning(
+                        f"{len(id_tidak_dikenal)} id tidak dikenal (set belum dimuat?): "
+                        + ", ".join(id_tidak_dikenal[:5])
+                    )
+                if daftar_dilewati:
+                    st.warning(
+                        "Dilewati karena tidak dimiliki atau deck penuh: "
+                        + "; ".join(daftar_dilewati[:5])
+                    )
+
+    # Sebelah kanan: Unduh deck saat ini
+    with kolom_kanan:
+        st.write(f"Unduh deck aktif: **{data_app.progres.deck_aktif}**")
+        deck_kosong = len(data_app.progres.deck) == 0
+
+        st.download_button(
+            "Deck (.json)",
+            buat_file_json_deck(data_app.progres, data_app.katalog_kartu),
+            "deck.json",
+            "application/json",
+            disabled=deck_kosong,
+        )
+        st.download_button(
+            "Deck (.csv)",
+            buat_file_csv_deck(data_app.progres, data_app.katalog_kartu),
+            "deck.csv",
+            "text/csv",
+            disabled=deck_kosong,
+        )
 
 def tampilkan_halaman(data_app):
     """Menampilkan seluruh isi tab Deck."""
@@ -166,3 +245,50 @@ def tampilkan_halaman(data_app):
                         simpan_pesan_kilat("success", f"{progres.deck_aktif} terisi penuh.")
                     st.rerun()
 
+    # Bagian Grafik analisis deck (Batang & Radar)
+    if progres.koleksi:
+        st.divider()
+        st.subheader("📊 Grafik deck")
+        kolom_batang, kolom_radar = st.columns(2)
+
+        with kolom_batang:
+            perbandingan = hitung_perbandingan_tipe(data_app)
+            grafik_batang = visualisasi.grafik_batang_tipe(
+                perbandingan,
+                "Jumlah kartu per tipe: koleksi dan deck",
+            )
+            tampilkan_grafik(grafik_batang)
+
+        with kolom_radar:
+            if kartu_di_deck:
+                grafik_radar = visualisasi.grafik_radar_kartu(
+                    kartu_di_deck,
+                    "Radar statistik kartu di deck",
+                )
+                tampilkan_grafik(grafik_radar)
+            else:
+                st.info("Radar muncul setelah ada kartu di deck.")
+
+        if kartu_di_deck:
+            st.caption(
+                "Skala 0-100: HP dan damage maks dibagi 200, variasi serangan = jumlah serangan (maks 3), "
+                "efisiensi = damage per energi (60 = penuh), mobilitas = makin kecil retreat makin tinggi. "
+                "Arahkan kursor ke grafik untuk melihat nilai aslinya."
+            )
+
+    # Bagian Ringkasan Deck dari AI
+    if kartu_di_deck:
+        st.divider()
+        st.subheader("🤖 Ringkasan deck dari AI")
+        tampilkan_tombol_ai(
+            teks_tombol="Ringkas deck saya",
+            kunci_cache=("deck", tuple(progres.deck)),
+            fungsi_tanya=ai.ringkas_isi_deck,
+            data_dikirim=kartu_di_deck,
+            kunci_tombol="ai_deck",
+        )
+
+    st.divider()
+    tampilkan_rekomendasi_ai(data_app)
+    st.divider()
+    tampilkan_impor_ekspor(data_app)

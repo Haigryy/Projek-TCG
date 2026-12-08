@@ -117,6 +117,14 @@ def tampilkan_detail_kartu(data_app, kartu):
                 st.session_state.pop("id_kartu_detail", None)
                 st.rerun()
 
+        tampilkan_tombol_ai(
+            teks_tombol="🤖 Ringkas kartu ini dengan AI",
+            kunci_cache=("card", kartu["id"]),
+            fungsi_tanya=ai.ringkas_satu_kartu,
+            data_dikirim=kartu,
+            kunci_tombol=f"ai_card_{kartu['id']}",
+        )
+
 
 def pindah_halaman_koleksi(nomor_halaman):
     """Dipanggil saat tombol panah atau tombol angka diklik: simpan nomor halaman yang dipilih."""
@@ -230,6 +238,12 @@ def tampilkan_halaman(data_app):
     if id_detail in data_app.katalog_kartu:
         if data_app.progres.hitung_jumlah_dimiliki(id_detail) > 0:
             tampilkan_detail_kartu(data_app, data_app.katalog_kartu[id_detail])
+
+    # Grafik batang perbandingan jumlah tipe (Koleksi vs Deck)
+    with st.expander("📊 Grafik jumlah kartu per tipe", expanded=True):
+        perbandingan = hitung_perbandingan_tipe(data_app)
+        grafik = visualisasi.grafik_batang_tipe(perbandingan, "Jumlah kartu per tipe: koleksi dan deck")
+        tampilkan_grafik(grafik)
 
     # Kumpulkan daftar pilihan Tipe dan Rarity yang ada di koleksi pemain
     kumpulan_tipe = set()

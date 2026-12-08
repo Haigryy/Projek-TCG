@@ -26,6 +26,20 @@ def tampilkan_halaman(data_app):
     kolom_3.metric("Total kartu", total_semua_kartu)
     kolom_4.metric("Menang / Kalah", f"{progres.menang} / {progres.kalah}")
 
+    # Tampilkan grafik donat kelangkaan jika pemain sudah punya kartu
+    if kartu_dimiliki:
+        statistik = hitung_statistik_kumpulan_kartu(kartu_dimiliki)
+        grafik_donat = visualisasi.grafik_donat_rarity(
+            statistik["jumlah_per_rarity"],
+            "Rarity koleksi kamu",
+        )
+        tampilkan_grafik(grafik_donat)
+    else:
+        st.info(
+            "Koleksi masih kosong. Buka halaman **Gacha** untuk menarik kartu pertamamu "
+            "(kamu mulai dengan 500 koin)."
+        )
+
     # Kotak panduan yang bisa dibuka/tutup
     with st.expander("Cara bermain"):
         st.markdown(
