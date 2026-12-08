@@ -3,8 +3,9 @@ Ini buat kartu bisa digeser geser 3d gitu lah
 """
 import base64
 import json
+import tempfile
 
-import streamlit.components.v1 as components
+import streamlit as st
 
 from theme import FOLDER_ASET, ambil_ikon_untuk_html
 
@@ -266,4 +267,8 @@ def tampilkan_kartu_3d(url_gambar_depan, tinggi=500):
     html_siap = html_siap.replace("__ISI_BELAKANG__", html_belakang)
     html_siap = html_siap.replace("__URL_DEPAN__", url_aman)
 
-    components.html(html_siap, height=tinggi)
+    with tempfile.NamedTemporaryFile(
+        mode="w", suffix=".html", delete=False, encoding="utf-8"
+    ) as berkas_html:
+        berkas_html.write(html_siap)
+        st.iframe(berkas_html.name, height=tinggi)
